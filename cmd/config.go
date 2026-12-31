@@ -80,6 +80,7 @@ var configInitCmd = &cobra.Command{
 		v := viper.New()
 		v.SetConfigType("yaml")
 		v.ReadConfig(bytes.NewReader(ExampleConfig))
+		v.SetConfigPermissions(0o600) // it will hold the login
 
 		return v.WriteConfigAs("ofdl.yaml")
 	},

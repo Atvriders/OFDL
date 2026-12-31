@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/chromedp/cdproto/network"
@@ -67,6 +68,9 @@ https://github.com/DIGITALCRIMINALS/UltimaScraper#running-the-app-locally
 				viper.Set("auth.user-id", userID)
 				viper.Set("auth.cookie", cookie)
 
+				// Writing keeps the permissions of an existing file. Some network
+				// drives can't change them, which shouldn't stop the login.
+				os.Chmod(viper.ConfigFileUsed(), 0o600)
 				if err := viper.WriteConfig(); err != nil {
 					return err
 				}
