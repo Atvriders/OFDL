@@ -6,6 +6,44 @@ It facilitates authentication, stores metadata in `ofdl.sqlite`, sends downloads
 to [Aria2](https://aria2.github.io/) (or downloads directly to disk), and
 organizes media in [Stash](https://stashapp.cc/).
 
+This is a modified copy of [ofdl/ofdl](https://github.com/ofdl/ofdl), which
+stopped working when OnlyFans and Chrome changed. See
+[what's different](#changes-from-the-original).
+
+## Download
+
+Get the file for your system from the
+[latest release](https://github.com/Atvriders/OFDL/releases/latest):
+
+| System | File |
+| --- | --- |
+| Windows | `OFDL_windows_amd64.zip` |
+| Windows on Arm | `OFDL_windows_arm64.zip` |
+| Mac with Apple silicon | `OFDL_darwin_arm64.tar.gz` |
+| Mac with Intel | `OFDL_darwin_amd64.tar.gz` |
+| Linux | `OFDL_linux_amd64.tar.gz` |
+| Linux on Arm | `OFDL_linux_arm64.tar.gz` |
+
+The programs aren't signed, so Windows or macOS may warn you the first time you
+run one.
+
+### Quick start on Windows
+
+Unzip the file, open PowerShell in that folder, and run:
+
+```powershell
+.\ofdl config init
+.\ofdl config set chromium.exec "C:\Program Files\Google\Chrome\Application\chrome.exe"
+.\ofdl config set chromium.profile "$PWD\chrome"
+.\ofdl auth
+.\ofdl scrape
+.\ofdl download
+```
+
+`ofdl auth` opens a Chrome window where you log in to OnlyFans. It then prints
+your login details and saves them in `ofdl.yaml`. Keep both private: anyone who
+has them can use your account. Media is saved in the `downloads` folder.
+
 ## Setup
 
 ### Scraping
@@ -165,7 +203,35 @@ You can check database statistics by running `ofdl stats`.
    ofdl stash
    ```
 
+# Changes from the original
+
+Modified in December 2026, starting from v0.1.8.
+
+Fixes by [cloakedkeys](https://github.com/cloakedkeys), proposed to the original
+in pull requests [11](https://github.com/ofdl/ofdl/pull/11) to
+[15](https://github.com/ofdl/ofdl/pull/15):
+
+- It builds with current versions of Go.
+- Requests are signed with up-to-date rules, so OnlyFans accepts them.
+- Media links are read from where OnlyFans puts them now.
+- Error pages aren't saved as media, and failed requests are reported.
+
+Added in this copy:
+
+- `ofdl auth` works with current versions of Chrome and finds the login cookies.
+- One failed download doesn't stop the others.
+- Scraping again refreshes expired links of media that is still to be downloaded.
+- Downloads that finish at the same time are all recorded, so none is repeated.
+- `ofdl selfupdate` uses the releases of this repository.
+
+If you have an `ofdl.yaml` or `ofdl.sqlite` from the original, start with new
+ones. The old settings point to outdated signing rules, and the old database can
+contain media without links.
+
 # Thanks
+
+Thanks to the author of [ofdl/ofdl](https://github.com/ofdl/ofdl), and to
+[cloakedkeys](https://github.com/cloakedkeys) for the fixes above.
 
 Thanks to [DIGITALCRIMINALS](https://github.com/DIGITALCRIMINALS) for
 maintaining dynamic parameters.

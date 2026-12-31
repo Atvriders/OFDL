@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -60,20 +61,12 @@ https://github.com/DIGITALCRIMINALS/UltimaScraper#running-the-app-locally
 					return err
 				}
 
-				ofc := lo.Filter(c, func(cookie *network.Cookie, i int) bool {
-					return cookie.Domain == ".onlyfans.com"
-				})
-
-				if ac, ok := lo.Find(ofc, func(cookie *network.Cookie) bool {
-					return cookie.Name == "auth_id"
-				}); ok {
-					viper.Set("auth.user-id", ac.Value)
+				userID, cookie, err := loginFromCookies(c)
+				if err != nil {
+					return err
 				}
-
-				cs := strings.Join(lo.Map(ofc, func(cookie *network.Cookie, i int) string {
-					return fmt.Sprintf("%s=%s", cookie.Name, cookie.Value)
-				}), "; ")
-				viper.Set("auth.cookie", cs)
+				viper.Set("auth.user-id", userID)
+				viper.Set("auth.cookie", cookie)
 
 				fmt.Println("Writing auth config:")
 				spew.Dump(viper.Get("auth"))
@@ -81,6 +74,23 @@ https://github.com/DIGITALCRIMINALS/UltimaScraper#running-the-app-locally
 			}),
 		)
 	},
+}
+
+// loginFromCookies returns the user ID and the Cookie header from the site's own
+// cookies. Some are set for .onlyfans.com and others, including the session, for
+// onlyfans.com only.
+func loginFromCookies(cookies []*network.Cookie) (userID, header string, err error) {
+	own := lo.Filter(cookies, func(c *network.Cookie, _ int) bool {
+		return strings.TrimPrefix(c.Domain, ".") == "onlyfans.com"
+	})
+	values := lo.Associate(own, func(c *network.Cookie) (string, string) { return c.Name, c.Value })
+	if values["auth_id"] == "" || values["sess"] == "" {
+		return "", "", errors.New("the login cookies (auth_id and sess) weren't found, so nothing was saved")
+	}
+
+	return values["auth_id"], strings.Join(lo.Map(own, func(c *network.Cookie, _ int) string {
+		return fmt.Sprintf("%s=%s", c.Name, c.Value)
+	}), "; "), nil
 }
 
 func init() {

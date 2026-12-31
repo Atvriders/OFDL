@@ -5,40 +5,77 @@ on:
     tags:
       - '*'
     branches:
-      - 'develop'
+      - 'master'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  goreleaser:
-    runs-on: ubuntu-latest
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+      - run: go vet ./...
+      - run: go test ./...
+
+  goreleaser:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - run: git fetch --force --tags
-      - uses: actions/setup-go@v4
+      - uses: actions/setup-go@v7
         with:
-          go-version: 1.20.4
-      - uses: goreleaser/goreleaser-action@v4
+          go-version: '1.27'
+      - uses: goreleaser/goreleaser-action@v7
         if: ${{ github.ref_type == 'tag' }}
         with:
           distribution: goreleaser
-          version: latest
+          version: '~> v2'
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: goreleaser/goreleaser-action@v4
+      - uses: goreleaser/goreleaser-action@v7
         if: ${{ github.ref_type == 'branch' }}
         with:
           distribution: goreleaser
-          version: latest
+          version: '~> v2'
           args: release --snapshot --clean
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/upload-artifact@v3
+      - uses: actions/upload-artifact@v7
         if: ${{ github.ref_type == 'branch' }}
         with:
-          name: ofdl
-          path: dist/*
+          name: OFDL
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/checksums.txt
+
+  # An old exe must be able to replace itself with the one just released, and
+  # that one must run
+  windows-exe:
+    if: ${{ github.ref_type == 'tag' }}
+    needs: goreleaser
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+      - run: go build -ldflags "-X github.com/ofdl/ofdl/cmd.Version=v0.0.1" -o OFDL.exe .
+      - run: .\ofdl selfupdate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          $version = .\ofdl --version
+          $version
+          if ($version -ne "ofdl version $env:GITHUB_REF_NAME") { exit 1 }

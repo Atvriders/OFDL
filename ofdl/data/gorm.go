@@ -79,7 +79,17 @@ func (o *GormOFDLData) SaveMediaPost(v onlyfans.MediaPost) error {
 		})
 	}
 
-	return o.DB.Save(&mp).Error
+	return o.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(&mp).Error; err != nil {
+			return err
+		}
+		for _, m := range v.Media {
+			if err := refreshLink(tx, &model.Media{}, m.ID, "full", m.Full); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (o *GormOFDLData) SaveMessage(id uint, v onlyfans.Message) error {
@@ -119,5 +129,37 @@ func (o *GormOFDLData) SaveMessage(id uint, v onlyfans.Message) error {
 		msg.Medias = append(msg.Medias, mm)
 	}
 
-	return o.DB.Save(&msg).Error
+	return o.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(&msg).Error; err != nil {
+			return err
+		}
+		for _, mm := range msg.Medias {
+			if err := refreshLink(tx, &model.MessageMedia{}, int(mm.ID), "src", mm.Src); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// refreshLink updates the link of media that is still to be downloaded. Links
+// expire, and saving a post or message leaves its existing media rows alone.
+func refreshLink(tx *gorm.DB, media interface{}, id int, column, url string) error {
+	if url == "" {
+		return nil
+	}
+	return tx.Model(media).
+		Where("id = ? AND downloaded_at IS NULL", id).
+		Update(column, url).Error
+}
+
+// HasQueuedMedia reports whether a subscription has post media that is still to
+// be downloaded.
+func (o *GormOFDLData) HasQueuedMedia(subscriptionID uint) (bool, error) {
+	var n int64
+	err := o.DB.Model(&model.Media{}).
+		Joins("JOIN posts ON posts.id = media.post_id").
+		Where("posts.subscription_id = ? AND media.downloaded_at IS NULL", subscriptionID).
+		Count(&n).Error
+	return n > 0, err
 }

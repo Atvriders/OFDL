@@ -1,7 +1,10 @@
 package cmd
 
 import (
+	"fmt"
 	"log"
+	"os"
+	"path/filepath"
 
 	"github.com/blang/semver"
 	"github.com/rhysd/go-github-selfupdate/selfupdate"
@@ -14,9 +17,18 @@ var selfUpdateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		v, err := semver.Parse(Version[1:])
 		if err != nil {
-			v = semver.MustParse("0.0.0")
+			return fmt.Errorf("%q isn't a released version; updating would replace it with the latest release, which may be older", Version)
 		}
-		latest, err := selfupdate.UpdateSelf(v, "ofdl/ofdl")
+		// The release is searched for a file with this exact name, so use the name
+		// on disk: Windows also runs OFDL.exe when you type ofdl
+		exe, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		if exe, err = filepath.EvalSymlinks(exe); err != nil {
+			return err
+		}
+		latest, err := selfupdate.UpdateCommand(exe, v, "Atvriders/OFDL")
 		if err != nil {
 			return err
 		}

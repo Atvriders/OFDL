@@ -88,6 +88,13 @@ that is scraped. This allows for incremental scraping of media posts.
 		}
 
 		for _, sub := range subs {
+			// Links expire, so while media is still queued, go through every page to
+			// refresh them instead of stopping at the newest post already known
+			queued, err := OFDL.Data.HasQueuedMedia(sub.ID)
+			if err != nil {
+				return err
+			}
+
 			total := 0
 			hasMore := true
 			var headMarker *string
@@ -122,7 +129,7 @@ that is scraped. This allows for incremental scraping of media posts.
 				}
 
 				// Consider breaking due to head marker
-				if hasMore && page.HeadMarker < sub.HeadMarker {
+				if !queued && hasMore && page.HeadMarker < sub.HeadMarker {
 					bar.Close()
 					fmt.Println("Skipping already scraped pages")
 					hasMore = false

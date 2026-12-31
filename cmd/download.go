@@ -1,6 +1,11 @@
 package cmd
 
 import (
+	"errors"
+	"fmt"
+	"os"
+
+	"github.com/ofdl/ofdl/model"
 	"github.com/schollz/progressbar/v3"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -24,15 +29,11 @@ at once.
 `,
 	PersistentPreRunE: UseOFDL,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		if err := downloadPostsCmd.RunE(cmd, args); err != nil {
-			return err
-		}
-
-		if err := downloadMessagesCmd.RunE(cmd, args); err != nil {
-			return err
-		}
-
-		return nil
+		// A failed post shouldn't hold up the messages
+		return errors.Join(
+			downloadPostsCmd.RunE(cmd, args),
+			downloadMessagesCmd.RunE(cmd, args),
+		)
 	},
 }
 
@@ -46,16 +47,7 @@ var downloadPostsCmd = &cobra.Command{
 			return err
 		}
 
-		bar := progressbar.Default(int64(len(missing)), "Downloading media")
-		progress := OFDL.Downloader.DownloadMany(missing)
-		for err := range progress {
-			if err != nil {
-				return err
-			}
-			bar.Add(1)
-		}
-
-		return nil
+		return downloadAll(missing, "Downloading media")
 	},
 }
 
@@ -69,17 +61,27 @@ var downloadMessagesCmd = &cobra.Command{
 			return err
 		}
 
-		bar := progressbar.Default(int64(len(missing)), "Downloading message media")
-		progress := OFDL.Downloader.DownloadMany(missing)
-		for err := range progress {
-			if err != nil {
-				return err
-			}
-			bar.Add(1)
-		}
-
-		return nil
+		return downloadAll(missing, "Downloading message media")
 	},
+}
+
+// downloadAll downloads every media. One that fails is reported and stays
+// queued for the next run, so it doesn't hold up the rest.
+func downloadAll(media []model.DownloadableMedia, description string) error {
+	bar := progressbar.Default(int64(len(media)), description)
+	failed := 0
+	for err := range OFDL.Downloader.DownloadMany(media) {
+		if err != nil {
+			failed++
+			fmt.Fprintf(os.Stderr, "\n%s\n", err)
+		}
+		bar.Add(1)
+	}
+
+	if failed > 0 {
+		return fmt.Errorf("%d of %d downloads failed and stay queued; if their links expired, run `ofdl scrape` and download again", failed, len(media))
+	}
+	return nil
 }
 
 func init() {

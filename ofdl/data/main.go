@@ -11,6 +11,8 @@ type OFDLDataAPI interface {
 	GetSubscriptions() ([]*model.Subscription, error)
 	GetEnabledSubscriptions() ([]*model.Subscription, error)
 
+	HasQueuedMedia(subscriptionID uint) (bool, error)
+
 	SaveSubscription(onlyfans.Subscription) error
 	SaveMediaPost(onlyfans.MediaPost) error
 	SaveMessage(uint, onlyfans.Message) error
