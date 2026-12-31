@@ -25,6 +25,9 @@ func Execute(app *di.Container) {
 }
 
 func UseOFDL(cmd *cobra.Command, args []string) error {
+	// From here on, an error isn't about how the command was typed
+	cmd.SilenceUsage = true
+
 	App.Provide(func() context.Context { return cmd.Context() })
 	return App.Resolve(&OFDL)
 }

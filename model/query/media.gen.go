@@ -302,24 +302,8 @@ type IMediaDo interface {
 	UnderlyingDB() *gorm.DB
 	schema.Tabler
 
-	Missing(limit int) (result []*model.Media, err error)
 	Unorganized(limit int) (result []model.Media, err error)
 	FindByStashID(stashID string) (result model.Media, err error)
-}
-
-// select * from @@table WHERE downloaded_at IS NULL LIMIT @limit
-func (m mediaDo) Missing(limit int) (result []*model.Media, err error) {
-	var params []interface{}
-
-	var generateSQL strings.Builder
-	params = append(params, limit)
-	generateSQL.WriteString("select * from media WHERE downloaded_at IS NULL LIMIT ? ")
-
-	var executeSQL *gorm.DB
-	executeSQL = m.UnderlyingDB().Raw(generateSQL.String(), params...).Find(&result) // ignore_security_alert
-	err = executeSQL.Error
-
-	return
 }
 
 // select * from @@table WHERE organized_at IS NULL LIMIT @limit

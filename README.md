@@ -36,13 +36,23 @@ Unzip the file, open PowerShell in that folder, and run:
 .\ofdl config set chromium.exec "C:\Program Files\Google\Chrome\Application\chrome.exe"
 .\ofdl config set chromium.profile "$PWD\chrome"
 .\ofdl auth
+.\ofdl scrape subs
+.\ofdl subs
 .\ofdl scrape
 .\ofdl download
 ```
 
 `ofdl auth` opens a Chrome window where you log in to OnlyFans. It then saves
 your login in `ofdl.yaml`. Keep that file private: anyone who has it can use your
-account. Media is saved in the `downloads` folder.
+account.
+
+`ofdl scrape subs` gets the list of users you're subscribed to, and `ofdl subs`
+lets you [pick the ones you want](#picking-users). Skip these two to download
+everyone.
+
+Media is saved in the `downloads` folder. You can
+[change the folder](#local), or keep
+[videos and pictures apart](#separate-folders-for-videos-and-pictures).
 
 ## Setup
 
@@ -151,7 +161,7 @@ You can check database statistics by running `ofdl stats`.
    ```bash
    ofdl scrape subscriptions
    ```
-0. Enable or Disable individual subscriptions:
+0. [Pick which users](#picking-users) to scrape and download:
    ```bash
    ofdl subscriptions
    ```
@@ -167,6 +177,32 @@ You can check database statistics by running `ofdl stats`.
    ```bash
    ofdl scrape
    ```
+
+### Picking users
+
+After `ofdl scrape subs`, open the list of users with `ofdl subs`:
+
+```
+Pick which users to scrape and download:
+
+> [X] anna (Anna)
+  [ ] bea (Bea)
+  [X] cleo (Cleo)
+
+2 of 3 picked
+up/down: move   space: pick or drop   a: all   n: none   q: done
+```
+
+Every change is saved right away. Only picked users are scraped and downloaded.
+New subscriptions are picked until you drop them.
+
+To scrape or download certain users just once, whether they're picked or not,
+name them instead:
+
+```bash
+ofdl scrape --user anna,bea
+ofdl download --user anna,bea
+```
 
 ### Downloading
 
@@ -187,6 +223,27 @@ You can check database statistics by running `ofdl stats`.
    ```bash
    ofdl download
    ```
+
+OFDL downloads videos and pictures in full size, not the smaller copies that
+OnlyFans also has. There is no such file for media that is locked or
+copy-protected, so that is skipped.
+
+### Separate folders for videos and pictures
+
+Every post and message gets a folder of its own. To put all videos of a user in
+one folder and all pictures in another instead:
+
+```bash
+ofdl config set downloads.sort-by-type true
+```
+
+| `sort-by-type` | Where files go |
+| --- | --- |
+| `false` | `downloads/anna/posts/123/abc.jpg`<br>`downloads/anna/messages/456/def.mp4` |
+| `true` | `downloads/anna/pictures/123_abc.jpg`<br>`downloads/anna/videos/456_def.mp4` |
+
+The number is the ID of the post or message. Files that are already downloaded
+stay where they are.
 
 ### Organizing
 
@@ -223,6 +280,9 @@ Added in this copy:
 - Scraping again refreshes expired links of media that is still to be downloaded.
 - Downloads that finish at the same time are all recorded, so none is repeated.
 - `ofdl selfupdate` uses the releases of this repository.
+- `ofdl download` follows the picks in `ofdl subs` too, and `--user` names users
+  for a single run.
+- Videos and pictures can go in separate folders.
 
 If you have an `ofdl.yaml` or `ofdl.sqlite` from the original, start with new
 ones. The old settings point to outdated signing rules, and the old database can

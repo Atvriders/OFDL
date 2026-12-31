@@ -24,16 +24,25 @@ downloaded (or queued, in the case of Aria2), it will be marked as downloaded
 in the database. If you run this command again, it will only queue up media that
 has not been downloaded yet.
 
+Only the users picked in "ofdl subs" are downloaded. Use --user to download
+others just this once.
+
+Every post and message gets a folder of its own. Use --sort-by-type, or set
+"downloads.sort-by-type" to true, to put all videos of a user in one folder and
+all pictures in another.
+
 Adjust the "downloads.batch-size" flag to control how many media are downloaded
 at once.
 `,
 	PersistentPreRunE: UseOFDL,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		users, err := pickedUsers()
+		if err != nil {
+			return err
+		}
+
 		// A failed post shouldn't hold up the messages
-		return errors.Join(
-			downloadPostsCmd.RunE(cmd, args),
-			downloadMessagesCmd.RunE(cmd, args),
-		)
+		return errors.Join(downloadPosts(users), downloadMessages(users))
 	},
 }
 
@@ -42,12 +51,12 @@ var downloadPostsCmd = &cobra.Command{
 	Short:   "Download media posts",
 	Aliases: []string{"media", "mp"},
 	RunE: func(cmd *cobra.Command, args []string) error {
-		missing, err := OFDL.GetMissingMedia(viper.GetInt("downloads.batch-size"))
+		users, err := pickedUsers()
 		if err != nil {
 			return err
 		}
 
-		return downloadAll(missing, "Downloading media")
+		return downloadPosts(users)
 	},
 }
 
@@ -56,20 +65,41 @@ var downloadMessagesCmd = &cobra.Command{
 	Short:   "Download messages",
 	Aliases: []string{"msg"},
 	RunE: func(cmd *cobra.Command, args []string) error {
-		missing, err := OFDL.GetMissingMessageMedia(viper.GetInt("downloads.batch-size"))
+		users, err := pickedUsers()
 		if err != nil {
 			return err
 		}
 
-		return downloadAll(missing, "Downloading message media")
+		return downloadMessages(users)
 	},
+}
+
+func downloadPosts(users []*model.Subscription) error {
+	missing, err := OFDL.GetMissingMedia(users, viper.GetInt("downloads.batch-size"))
+	if err != nil {
+		return err
+	}
+	return downloadAll(missing, "Downloading media")
+}
+
+func downloadMessages(users []*model.Subscription) error {
+	missing, err := OFDL.GetMissingMessageMedia(users, viper.GetInt("downloads.batch-size"))
+	if err != nil {
+		return err
+	}
+	return downloadAll(missing, "Downloading message media")
 }
 
 // downloadAll downloads every media. One that fails is reported and stays
 // queued for the next run, so it doesn't hold up the rest.
 func downloadAll(media []model.DownloadableMedia, description string) error {
 	bar := progressbar.Default(int64(len(media)), description)
-	failed := 0
+	skipped, failed := 0, 0
+	for _, m := range media {
+		if m.URL() == "" {
+			skipped++
+		}
+	}
 	for err := range OFDL.Downloader.DownloadMany(media) {
 		if err != nil {
 			failed++
@@ -78,6 +108,9 @@ func downloadAll(media []model.DownloadableMedia, description string) error {
 		bar.Add(1)
 	}
 
+	if skipped > 0 {
+		fmt.Printf("%d skipped: OnlyFans gives no file for media that is locked or copy-protected\n", skipped)
+	}
 	if failed > 0 {
 		return fmt.Errorf("%d of %d downloads failed and stay queued; if their links expired, run `ofdl scrape` and download again", failed, len(media))
 	}
@@ -88,6 +121,10 @@ func init() {
 	downloadCmd.AddCommand(downloadPostsCmd)
 	downloadCmd.AddCommand(downloadMessagesCmd)
 	CLI.AddCommand(downloadCmd)
+
+	addUserFlag(downloadCmd)
+	downloadCmd.PersistentFlags().Bool("sort-by-type", false, "Put videos and pictures in separate folders")
+	viper.BindPFlag("downloads.sort-by-type", downloadCmd.PersistentFlags().Lookup("sort-by-type"))
 
 	downloadCmd.PersistentFlags().String("downloader", "", "Download method (local, aria2)")
 	viper.BindPFlag("downloads.downloader", downloadCmd.PersistentFlags().Lookup("downloader"))

@@ -61,8 +61,8 @@ type Media struct {
 	Full      string `json:"full"`
 }
 
-// mediaFiles is where the API now puts media URLs; the top-level full and src
-// fields are no longer filled in.
+// mediaFiles is where the API now puts the URL of the full-size file. The
+// top-level full and src fields are no longer filled in, so they're a fallback.
 type mediaFiles struct {
 	Files struct {
 		Full struct {
@@ -86,12 +86,12 @@ func (m *Media) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, (*plain)(m)); err != nil {
 		return err
 	}
-	if m.Full == "" {
-		var f mediaFiles
-		if err := json.Unmarshal(b, &f); err != nil {
-			return err
-		}
-		m.Full = f.url()
+	var f mediaFiles
+	if err := json.Unmarshal(b, &f); err != nil {
+		return err
+	}
+	if u := f.url(); u != "" {
+		m.Full = u
 	}
 	return nil
 }

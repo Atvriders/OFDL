@@ -1,6 +1,7 @@
 downloads:
     downloader: local
     batch-size: 1000
+    sort-by-type: false
     local:
         root: ./downloads
     aria2:

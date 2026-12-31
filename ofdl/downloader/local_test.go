@@ -15,9 +15,9 @@ type fakeMedia struct {
 	marked bool
 }
 
-func (f *fakeMedia) Directory() string { return "sub" }
-func (f *fakeMedia) Filename() string  { return "file.jpg" }
-func (f *fakeMedia) URL() string       { return f.url }
+func (f *fakeMedia) Path() string     { return "/sub/file.jpg" }
+func (f *fakeMedia) Filename() string { return "file.jpg" }
+func (f *fakeMedia) URL() string      { return f.url }
 func (f *fakeMedia) MarkDownloaded(*gorm.DB) error {
 	f.marked = true
 	return nil

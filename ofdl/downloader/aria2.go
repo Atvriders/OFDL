@@ -1,7 +1,6 @@
 package downloader
 
 import (
-	"fmt"
 	"path"
 	"strings"
 
@@ -63,6 +62,16 @@ func (d *Aria2Downloader) DownloadMany(mm []model.DownloadableMedia) <-chan erro
 	return d1
 }
 
+// target is the folder and name to save a media under, written the way the
+// system that Aria2 runs on does.
+func (d *Aria2Downloader) target(m model.DownloadableMedia) (dir, name string) {
+	dir, name = path.Dir(m.Path()), path.Base(m.Path())
+	if viper.GetString("downloads.aria2.platform") == "windows" {
+		return d.root + strings.ReplaceAll(dir, "/", `\`), name
+	}
+	return path.Join(d.root, dir), name
+}
+
 // DownloadOne implements Downloader.
 func (d *Aria2Downloader) DownloadOne(m model.DownloadableMedia) (<-chan float64, <-chan error) {
 	progress := make(chan float64)
@@ -76,13 +85,9 @@ func (d *Aria2Downloader) DownloadOne(m model.DownloadableMedia) (<-chan float64
 			return
 		}
 
-		dir := path.Join(d.root, m.Directory())
-		if viper.GetString("downloads.aria2.platform") == "windows" {
-			dir = fmt.Sprintf("%s%s", d.root, strings.ReplaceAll(m.Directory(), "/", `\`))
-		}
-
+		dir, name := d.target(m)
 		_, err := d.rpc.AddURI([]string{m.URL()}, &arigo.Options{
-			Out: m.Filename(),
+			Out: name,
 			Dir: dir,
 		})
 		if err != nil {

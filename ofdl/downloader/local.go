@@ -83,11 +83,12 @@ func (d *LocalDownloader) DownloadOne(m model.DownloadableMedia) (<-chan float64
 		totalSize := resp.ContentLength
 		progressReader := ProgressReader(resp.Body, totalSize, progress)
 
-		if err := os.MkdirAll(filepath.Join(d.root, m.Directory()), 0755); err != nil {
+		path := filepath.Join(d.root, m.Path())
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 			done <- err
 			return
 		}
-		out, err := os.Create(filepath.Join(d.root, m.Directory(), m.Filename()))
+		out, err := os.Create(path)
 		if err != nil {
 			done <- err
 			return

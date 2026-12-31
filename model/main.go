@@ -8,7 +8,9 @@ import (
 )
 
 type StorableMedia interface {
-	Directory() string
+	// Path is where the file is saved, below the download folder.
+	Path() string
+	// Filename is what OnlyFans calls the file.
 	Filename() string
 	URL() string
 }
@@ -26,11 +28,6 @@ type OrganizableMedia interface {
 	GetTitle() string
 	GetPerformerID() string
 	GetDate() (time.Time, error)
-}
-
-type DownloadableLookup interface {
-	// select * from @@table WHERE downloaded_at IS NULL LIMIT @limit
-	Missing(limit int) ([]*gen.T, error)
 }
 
 type OrganizableLookup interface {

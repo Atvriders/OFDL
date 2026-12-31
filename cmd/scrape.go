@@ -15,6 +15,9 @@ var scrapeCmd = &cobra.Command{
 This command will scrape the OnlyFans API for subscriptions, media posts, and
 messages. See ofdl scrape subs --help, ofdl scrape media-posts --help, and
 ofdl scrape msg --help for more information.
+
+Only posts and messages of the users picked in "ofdl subs" are scraped. Use
+--user to scrape others just this once.
 `,
 	PersistentPreRunE: UseOFDL,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -82,7 +85,7 @@ that is scraped. This allows for incremental scraping of media posts.
 `,
 	Aliases: []string{"media", "mp"},
 	RunE: func(cmd *cobra.Command, args []string) error {
-		subs, err := OFDL.Data.GetEnabledSubscriptions()
+		subs, err := pickedUsers()
 		if err != nil {
 			return err
 		}
@@ -163,7 +166,7 @@ database.
 `,
 	Aliases: []string{"msg"},
 	RunE: func(cmd *cobra.Command, args []string) error {
-		subs, err := OFDL.Data.GetEnabledSubscriptions()
+		subs, err := pickedUsers()
 		if err != nil {
 			return err
 		}
@@ -210,4 +213,6 @@ func init() {
 	scrapeCmd.AddCommand(scrapeMediaPostsCmd)
 	scrapeCmd.AddCommand(scrapeMessagesCmd)
 	CLI.AddCommand(scrapeCmd)
+
+	addUserFlag(scrapeCmd)
 }

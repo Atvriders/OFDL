@@ -1,7 +1,6 @@
 package model
 
 import (
-	"fmt"
 	"net/url"
 	"path/filepath"
 	"time"
@@ -73,8 +72,8 @@ func (m *Media) Organize(db *gorm.DB, id string) error {
 	return db.Save(m).Error
 }
 
-func (m Media) Directory() string {
-	return fmt.Sprintf("/%s/posts/%d", m.Post.Subscription.Username, m.Post.ID)
+func (m Media) Path() string {
+	return savePath(m.Post.Subscription, "posts", m.Post.ID, m.Type, m.Filename())
 }
 
 func (m Media) Filename() string {

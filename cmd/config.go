@@ -49,6 +49,9 @@ $PWD/ofdl.yaml. The following is a comprehensive example configuration file:
     downloader: local
     # Download Batch Size
     batch-size: 1000
+    # Put the videos and pictures of a user in separate folders, instead of
+    # giving every post and message a folder
+    sort-by-type: false
     # Local Downloader Config
     local:
       # Root directory for local downloads
