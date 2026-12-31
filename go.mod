@@ -7,7 +7,6 @@ require (
 	github.com/charmbracelet/bubbletea v0.24.2
 	github.com/chromedp/cdproto v0.0.0-20260714215040-dc233986426f
 	github.com/chromedp/chromedp v0.16.0
-	github.com/davecgh/go-spew v1.1.1
 	github.com/defval/di v1.12.0
 	github.com/dghubble/sling v1.4.1
 	github.com/glebarez/sqlite v1.9.0

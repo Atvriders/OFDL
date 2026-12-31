@@ -40,9 +40,9 @@ Unzip the file, open PowerShell in that folder, and run:
 .\ofdl download
 ```
 
-`ofdl auth` opens a Chrome window where you log in to OnlyFans. It then prints
-your login details and saves them in `ofdl.yaml`. Keep both private: anyone who
-has them can use your account. Media is saved in the `downloads` folder.
+`ofdl auth` opens a Chrome window where you log in to OnlyFans. It then saves
+your login in `ofdl.yaml`. Keep that file private: anyone who has it can use your
+account. Media is saved in the `downloads` folder.
 
 ## Setup
 

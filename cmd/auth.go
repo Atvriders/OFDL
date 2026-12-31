@@ -9,7 +9,6 @@ import (
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/storage"
 	"github.com/chromedp/chromedp"
-	"github.com/davecgh/go-spew/spew"
 	"github.com/samber/lo"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -68,9 +67,11 @@ https://github.com/DIGITALCRIMINALS/UltimaScraper#running-the-app-locally
 				viper.Set("auth.user-id", userID)
 				viper.Set("auth.cookie", cookie)
 
-				fmt.Println("Writing auth config:")
-				spew.Dump(viper.Get("auth"))
-				return viper.WriteConfig()
+				if err := viper.WriteConfig(); err != nil {
+					return err
+				}
+				fmt.Printf("Login saved in %s\nKeep that file private: anyone who has it can use your account.\n", viper.ConfigFileUsed())
+				return nil
 			}),
 		)
 	},
