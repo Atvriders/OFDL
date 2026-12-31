@@ -51,6 +51,22 @@ func useUserOption(t *testing.T, usernames ...string) {
 	t.Cleanup(func() { onlyUsers = nil })
 }
 
+// whilePrinting runs a command and returns what it printed.
+func whilePrinting(t *testing.T, run func() error) (string, error) {
+	t.Helper()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout := os.Stdout
+	os.Stdout = w
+	err = run()
+	os.Stdout = stdout
+	w.Close()
+	printed, _ := io.ReadAll(r)
+	return string(printed), err
+}
+
 func checkSaved(t *testing.T, want ...string) {
 	t.Helper()
 	root := filepath.Dir(viper.GetString("database"))
@@ -213,21 +229,11 @@ func TestMediaWithoutAFileIsReported(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	stdout := os.Stdout
-	os.Stdout = w
-	err = downloadCmd.RunE(downloadCmd, nil)
-	os.Stdout = stdout
-	w.Close()
-	out, _ := io.ReadAll(r)
-
+	printed, err := whilePrinting(t, func() error { return downloadCmd.RunE(downloadCmd, nil) })
 	if err != nil {
 		t.Error(err)
 	}
-	if !strings.Contains(string(out), "1 skipped") {
-		t.Errorf("printed %q, want it to say that 1 was skipped", out)
+	if !strings.Contains(printed, "1 skipped") {
+		t.Errorf("printed %q, want it to say that 1 was skipped", printed)
 	}
 }

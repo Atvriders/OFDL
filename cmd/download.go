@@ -29,7 +29,7 @@ others just this once.
 
 Every post and message gets a folder of its own. Use --sort-by-type, or set
 "downloads.sort-by-type" to true, to put all videos of a user in one folder and
-all pictures in another.
+all pictures in another. "ofdl sort" does that for the files you already have too.
 
 Adjust the "downloads.batch-size" flag to control how many media are downloaded
 at once.

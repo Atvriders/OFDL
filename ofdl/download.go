@@ -36,6 +36,31 @@ func (o *OFDL) GetMissingMessageMedia(users []*model.Subscription, limit int) ([
 	)
 }
 
+// FileTypes returns the type of every media, by the name of its file.
+func (o *OFDL) FileTypes() (map[string]string, error) {
+	types := map[string]string{}
+
+	q := o.Query.Media
+	media, err := q.Select(q.Type, q.Full).Where(q.Full.Neq("")).Find()
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range media {
+		types[m.Filename()] = m.Type
+	}
+
+	mq := o.Query.MessageMedia
+	messageMedia, err := mq.Select(mq.Type, mq.Src).Where(mq.Src.Neq("")).Find()
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range messageMedia {
+		types[m.Filename()] = m.Type
+	}
+
+	return types, nil
+}
+
 func ids(users []*model.Subscription) []uint {
 	r := make([]uint, len(users))
 	for i, u := range users {

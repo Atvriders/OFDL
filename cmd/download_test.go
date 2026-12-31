@@ -23,6 +23,7 @@ func useTestOFDL(t *testing.T) *gorm.DB {
 	dir := t.TempDir()
 	viper.Set("database", filepath.Join(dir, "test.sqlite"))
 	viper.Set("downloads.batch-size", 100)
+	viper.Set("downloads.local.root", dir)
 	db, err := model.NewDB()
 	if err != nil {
 		t.Fatal(err)

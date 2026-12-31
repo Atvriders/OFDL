@@ -234,16 +234,23 @@ Every post and message gets a folder of its own. To put all videos of a user in
 one folder and all pictures in another instead:
 
 ```bash
-ofdl config set downloads.sort-by-type true
+ofdl sort
 ```
+
+This moves the files you have already downloaded, and sets
+`downloads.sort-by-type` to `true` so that later downloads go to the same
+folders:
 
 | `sort-by-type` | Where files go |
 | --- | --- |
 | `false` | `downloads/anna/posts/123/abc.jpg`<br>`downloads/anna/messages/456/def.mp4` |
 | `true` | `downloads/anna/pictures/123_abc.jpg`<br>`downloads/anna/videos/456_def.mp4` |
 
-The number is the ID of the post or message. Files that are already downloaded
-stay where they are.
+The number is the ID of the post or message.
+
+`ofdl sort` looks for the files in the [download folder](#local). It moves only
+files that OFDL downloaded, and never over another file. You can run it again at
+any time.
 
 ### Organizing
 
@@ -282,7 +289,8 @@ Added in this copy:
 - `ofdl selfupdate` uses the releases of this repository.
 - `ofdl download` follows the picks in `ofdl subs` too, and `--user` names users
   for a single run.
-- Videos and pictures can go in separate folders.
+- `ofdl sort` puts videos and pictures in separate folders, including the ones you
+  already have.
 
 If you have an `ofdl.yaml` or `ofdl.sqlite` from the original, start with new
 ones. The old settings point to outdated signing rules, and the old database can
