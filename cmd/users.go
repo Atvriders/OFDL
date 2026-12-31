@@ -12,8 +12,23 @@ import (
 // onlyUsers holds the usernames given with --user.
 var onlyUsers []string
 
+// addUserFlag adds --user to a command and its subcommands.
 func addUserFlag(cmd *cobra.Command) {
 	cmd.PersistentFlags().StringSliceVar(&onlyUsers, "user", nil, `Only these users, separated by commas (default: the ones picked in "ofdl subs")`)
+	cmd.Args = userArgs
+	for _, c := range cmd.Commands() {
+		c.Args = userArgs
+	}
+}
+
+// userArgs takes the words after --user as more names, so that "--user anna bea"
+// and "--user anna, bea" do what they say. Any other word is a mistake.
+func userArgs(cmd *cobra.Command, args []string) error {
+	if len(onlyUsers) == 0 {
+		return cobra.NoArgs(cmd, args)
+	}
+	onlyUsers = append(onlyUsers, args...)
+	return nil
 }
 
 // pickedUsers returns the users to scrape or download: the ones given with
@@ -33,7 +48,10 @@ func pickedUsers() ([]*model.Subscription, error) {
 	}
 	var picked []*model.Subscription
 	for _, name := range onlyUsers {
-		name = strings.TrimPrefix(name, "@")
+		name = strings.TrimPrefix(strings.TrimSpace(name), "@")
+		if name == "" {
+			continue // the end of "anna,"
+		}
 		before := len(picked)
 		for _, sub := range subs {
 			if strings.EqualFold(sub.Username, name) {

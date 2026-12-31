@@ -116,6 +116,55 @@ func TestSortByTypeSavesInSeparateFolders(t *testing.T) {
 	checkSaved(t, "picked/pictures/2_picked.jpg", "picked/videos/2_picked.mp4")
 }
 
+// typeDownload acts as if these words were typed after `ofdl download`.
+func typeDownload(t *testing.T, words ...string) error {
+	t.Helper()
+	onlyUsers = nil
+	t.Cleanup(func() { onlyUsers = nil })
+	if err := downloadCmd.ParseFlags(words); err != nil {
+		t.Fatal(err)
+	}
+	return downloadCmd.ValidateArgs(downloadCmd.Flags().Args())
+}
+
+func TestUserNamesCanBeSeparatedAnyWay(t *testing.T) {
+	useTwoUsers(t)
+	for _, words := range [][]string{
+		{"--user", "picked,dropped"},
+		{"--user", "picked, dropped"},
+		{"--user", "picked,", "dropped"},
+		{"--user", "picked", "dropped"},
+		{"--user", "picked", "--user", "dropped"},
+	} {
+		if err := typeDownload(t, words...); err != nil {
+			t.Errorf("%q: %v", words, err)
+			continue
+		}
+		users, err := pickedUsers()
+		if err != nil {
+			t.Errorf("%q: %v", words, err)
+			continue
+		}
+		var got []string
+		for _, u := range users {
+			got = append(got, u.Username)
+		}
+		if want := []string{"picked", "dropped"}; !slices.Equal(got, want) {
+			t.Errorf("%q names %q, want %q", words, got, want)
+		}
+	}
+}
+
+// Ignoring the name would download everyone who is picked.
+func TestNameWithoutTheUserOptionIsAnError(t *testing.T) {
+	if err := typeDownload(t, "anna"); err == nil || !strings.Contains(err.Error(), "anna") {
+		t.Errorf("error = %v, want it to mention the name", err)
+	}
+	if err := scrapeMediaPostsCmd.ValidateArgs([]string{"anna"}); err == nil {
+		t.Error("ofdl scrape media-posts ignores a name")
+	}
+}
+
 // userAPI has no posts or messages. It remembers whose were asked for.
 type userAPI struct {
 	onlyfans.OnlyFansAPI
